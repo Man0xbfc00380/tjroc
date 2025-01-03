@@ -54,6 +54,12 @@ SmartRouter #(
     .o_hop_n(), .o_hop_s()
 );
 
+initial
+begin            
+    $dumpfile("wave.vcd");
+    $dumpvars(0, Smart_Router_tb);
+end
+
 initial begin
     clk = 0; rst_n = 1;
     i_flit[0] = 32'b0; i_flit[1] = 32'b0; i_flit[2] = 32'b0;

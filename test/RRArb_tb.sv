@@ -38,6 +38,12 @@ RoundRobinArbitor #(
     .o_grant(o_p_wire)
 );
 
+initial
+begin            
+    $dumpfile("wave.vcd");
+    $dumpvars(0, RRArb_tb);
+end
+
 initial begin
     clk = 0; rst_n = 1;
     i_g_reg = 0;
