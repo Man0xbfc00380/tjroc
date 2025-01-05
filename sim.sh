@@ -1,3 +1,5 @@
+# Test SmartRouter -----------------------------
+
 iverilog -o wave ./src/SmartRouter.v \
                  ./src/Allocator.v \
                  ./src/Arbitor.v \
@@ -9,6 +11,12 @@ iverilog -o wave ./src/SmartRouter.v \
                  ./src/VcMux.v \
                  ./src/SyncFifo.v \
                  ./test/SmartRouter_tb.sv
-
 vvp -n wave
 open -a Scansion wave.vcd
+
+# Test AccALU -----------------------------
+
+# iverilog -o wave ./src/AccALU.v \
+#                  ./test/AccALU_tb.sv
+# vvp -n wave
+# open -a Scansion wave.vcd
