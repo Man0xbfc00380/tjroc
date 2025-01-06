@@ -45,8 +45,7 @@ NaiveRouter #(
     .o_credit_s(), .o_credit_l()
 );
 
-initial
-begin            
+initial begin         
     $dumpfile("wave.vcd");
     $dumpvars(0, Router_tb);
 end

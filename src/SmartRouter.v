@@ -24,49 +24,51 @@ module SmartRouter
     parameter DataWidth = 'd32,
     parameter FifoDepth = 'd4,
     parameter VCNumber  = 'd4,
-    parameter HpcMax    = 'd4,
     parameter CoreID    = 6'd1
 )(
     input                                       clk, rst_n,
 
     input   [DataWidth-1:0]                     i_data_e, i_data_w, i_data_n, i_data_s, i_data_l,
     input   [VCNumber*$clog2(FifoDepth)-1:0]    i_credit_e, i_credit_w, i_credit_n, i_credit_s, i_credit_l,
-    input   [HpcMax-1:0]                        i_hop_e, i_hop_w, i_hop_n, i_hop_s,
 
     output  [DataWidth-1:0]                     o_data_e, o_data_w, o_data_n, o_data_s, o_data_l,
-    output  [VCNumber*$clog2(FifoDepth)-1:0]    o_credit_e, o_credit_w, o_credit_n, o_credit_s, o_credit_l,
-    output                                      o_hop_e, o_hop_w, o_hop_n, o_hop_s
+    output  [VCNumber*$clog2(FifoDepth)-1:0]    o_credit_e, o_credit_w, o_credit_n, o_credit_s, o_credit_l
 );
 
 wire [DataWidth                    -1:0]      i_data_array     [0:4];
-wire [HpcMax                       -1:0]      i_hop_array      [0:4];
 wire [VCNumber                     -1:0]      i_available_vc   [0:4];
 
 wire                                          bw_valid         [0:4];
-wire [DataWidth                    -1:0]      bw_heads         [0:4];
+wire [DataWidth                    -1:0]      bw_head         [0:4];
 wire [DataWidth                    -1:0]      bw_data          [0:4];
 wire [VCNumber * $clog2(FifoDepth) -1:0]      bw_credits       [0:4];
+wire [VCNumber                     -1:0]      bw_pop_reqs      [0:4];
+wire [VCNumber                     -1:0]      bw_vc_winners    [0:4];
 
 wire [VCNumber                     -1:0]      va_next_vc       [0:4];
 wire [6                            -1:0]      nrc_x_nxt_hop    [0:4];
 wire [6                            -1:0]      nrc_y_nxt_hop    [0:4];
 
-// Data of Stage 1 (Takling bypass into consideration)
-wire [DataWidth                    -1:0]      s1_data          [0:4];
-reg  [5                            -1:0]      s1_req           [0:4];
+// Data of Stage 1 (Taking bypass into consideration)
+wire [5                            -1:0]      bypass_is_head;
+wire [5                            -1:0]      bypass_enabled;
+
 wire [25                           -1:0]      sa_mat;
+wire [5                            -1:0]      sa_pop;
+
+wire [DataWidth                    -1:0]      s1_data          [0:4];
+wire [5                            -1:0]      s1_req           [0:4];
+wire [5                            -1:0]      s1_is_head;
+wire [5                            -1:0]      s1_bypass;
+
+reg  [DataWidth                    -1:0]      s2_data          [0:4];
+reg  [25                           -1:0]      s2_sa_mat;
 
 assign i_data_array[0] = i_data_e;
 assign i_data_array[1] = i_data_w;
 assign i_data_array[2] = i_data_n;
 assign i_data_array[3] = i_data_s;
 assign i_data_array[4] = i_data_l;
-
-assign i_hop_array[0] = i_hop_e;
-assign i_hop_array[1] = i_hop_w;
-assign i_hop_array[2] = i_hop_n;
-assign i_hop_array[3] = i_hop_s;
-assign i_hop_array[4] =       0;  // Local is zero
 
 assign o_credit_e = bw_credits[0];
 assign o_credit_w = bw_credits[1];
@@ -89,6 +91,8 @@ endgenerate
 
 // ------------------------------- Stage 1 -------------------------------
 
+// Buffer Write & Switch Allocation-I & Virtual Channel Allocation
+
 generate
     // Five Directions
     for (i = 0; i < 5; i = i + 1) begin
@@ -99,50 +103,42 @@ generate
             .VCNumber(VCNumber)
         ) BW_U (
             // Input
-            .clk           ( clk             ), 
-            .rst_n         ( rst_n           ), 
-            .i_data        ( i_data_array[i] ), 
-            .i_pop_reqs    ( 0               ), 
+            .clk           ( clk              ), 
+            .rst_n         ( rst_n            ), 
+            .i_data        ( i_data_array[i]  ), 
+            .i_pop_reqs    ( bw_pop_reqs[i]   ), 
             // Output (No VC)
-            .o_valid       ( bw_valid[i]     ), 
-            .o_credits     ( bw_credits[i]   ), 
-            .o_head        ( bw_heads[i]     ), 
-            .o_data        ( bw_data[i]      )
-        );
-
-        // RC in Pure Logic Circuits (TODO: Update the nrc_?_nxt_hop when issue ... )
-        NxtRtrComp NRC_U (
-            .clk         ( clk                               ),
-            .rst_n       ( rst_n                             ),
-            .i_x_hop     ( i_data_array[i][13:8]             ),
-            .i_y_hop     ( i_data_array[i][19:14]            ),
-            .o_x_nxt_hop ( nrc_x_nxt_hop[i]                  ),
-            .o_y_nxt_hop ( nrc_y_nxt_hop[i]                  )
+            .o_valid       ( bw_valid[i]      ), 
+            .o_credits     ( bw_credits[i]    ), 
+            .o_head        ( bw_head[i]       ), 
+            .o_data        ( bw_data[i]       ),
+            .o_winner      ( bw_vc_winners[i] )
         );
 
         // Bypass MUX
-        assign s1_data[i] = ((~bw_valid[i]) & (|i_hop_array[i])) ? i_data_array[0] : bw_data[i];
+        assign bypass_is_head[i] = (i_data_array[i][3:0] == 4'b0) && (i_data_array[i][VCNumber+19:20] != 0);
+        assign bypass_enabled[i] = (~bw_valid[i]) & 0; // TODO: Disable all the bypass now!
 
-        always @(*) begin
-            if ((s1_data[i][3:0] != 4'b0) || (s1_data[i][VCNumber+19:20] == 0))
-                s1_req[i] = 5'b00000;
-            else if (|s1_data[i][12: 8]) 
-                if (s1_data[i][13]) 
-                    s1_req[i] = 5'b00001;   // E
-                else
-                    s1_req[i] = 5'b00010;   // W
-            else if (|s1_data[i][18:14])
-                if (s1_data[i][19]) 
-                    s1_req[i] = 5'b00100;   // N
-                else
-                    s1_req[i] = 5'b01000;   // S
-            else
-                s1_req[i] = 5'b10000;       // L
-        end
+        BypassMux #(
+            .DataWidth(DataWidth),
+            .VCNumber(VCNumber)
+        ) ByMUX_U (
+            .clk              ( clk ), 
+            .rst_n            ( rst_n ),
+            .i_bypass_is_head ( bypass_is_head[i] ),
+            .i_bypass_enabled ( bypass_enabled[i] ),
+            .i_bypass_data    ( i_data_array[i] ),
+            .i_bw_data        ( bw_data[i] ),
+            .i_bw_head        ( bw_head[i] ),
+            .s1_data          ( s1_data[i] ),
+            .s1_head          (  ),
+            .s1_bypass        ( s1_bypass[i] ),
+            .s1_req           ( s1_req[i] )
+        );
     end
 endgenerate
 
-// VA: Virtual-Channel Allocation (TODO: Update the va_next_vc when issue ... )
+// VA: Virtual-Channel Allocation
 VcAllocNby #( 
     .VCNumber  ( VCNumber )
 ) VA_U (
@@ -156,13 +152,69 @@ VcAllocNby #(
 
 // ------------------------------- Stage 2 -------------------------------
 
+// Buffer Read & Switch Allocation-II
+
+generate
+    // RC in Pure Logic Circuits
+    for (i = 0; i < 5; i = i + 1) begin
+        NxtRtrComp NRC_U (
+            .clk         ( clk                ),
+            .rst_n       ( rst_n              ),
+            .i_x_hop     ( s1_data[i][13:8]   ),
+            .i_y_hop     ( s1_data[i][19:14]  ),
+            .o_x_nxt_hop ( nrc_x_nxt_hop[i]   ),
+            .o_y_nxt_hop ( nrc_y_nxt_hop[i]   )
+        );
+    end
+endgenerate
+
 // mSA-II
- SwAlloc SA_U (
-     .clk          ( clk ), 
-     .rst_n        ( rst_n ),
-     .i_adj_mat    ( {s1_req[4], s1_req[3], s1_req[2], s1_req[1], s1_req[0]} ),
-     .o_alloc_mat  ( sa_mat )
- );
+SwAlloc SA_U (
+    .clk          ( clk ), 
+    .rst_n        ( rst_n ),
+    .i_adj_mat    ( {s1_req[4], s1_req[3], s1_req[2], s1_req[1], s1_req[0]} ),
+    .o_alloc_mat  ( sa_mat )
+);
+
+// Buffer Read: Dedicated Switch + Winner VC
+assign sa_pop[0] = sa_mat[0] | sa_mat[5] | sa_mat[10] | sa_mat[15] | sa_mat[20];
+assign sa_pop[1] = sa_mat[1] | sa_mat[6] | sa_mat[11] | sa_mat[16] | sa_mat[21];
+assign sa_pop[2] = sa_mat[2] | sa_mat[7] | sa_mat[12] | sa_mat[17] | sa_mat[22];
+assign sa_pop[3] = sa_mat[3] | sa_mat[8] | sa_mat[13] | sa_mat[18] | sa_mat[23];
+assign sa_pop[4] = sa_mat[4] | sa_mat[9] | sa_mat[14] | sa_mat[19] | sa_mat[24];
+
+assign bw_pop_reqs[0] = {VCNumber{sa_pop[0] & (~s1_bypass[0])}} & bw_vc_winners[0];
+assign bw_pop_reqs[1] = {VCNumber{sa_pop[1] & (~s1_bypass[1])}} & bw_vc_winners[1];
+assign bw_pop_reqs[2] = {VCNumber{sa_pop[2] & (~s1_bypass[2])}} & bw_vc_winners[2];
+assign bw_pop_reqs[3] = {VCNumber{sa_pop[3] & (~s1_bypass[3])}} & bw_vc_winners[3];
+assign bw_pop_reqs[4] = {VCNumber{sa_pop[4] & (~s1_bypass[4])}} & bw_vc_winners[4];
+
+assign s1_is_head[0] = (s1_data[0][3:0] == 4'b0) && (s1_data[0][VCNumber+19:20] != 0);
+assign s1_is_head[1] = (s1_data[1][3:0] == 4'b0) && (s1_data[1][VCNumber+19:20] != 0);
+assign s1_is_head[2] = (s1_data[2][3:0] == 4'b0) && (s1_data[2][VCNumber+19:20] != 0);
+assign s1_is_head[3] = (s1_data[3][3:0] == 4'b0) && (s1_data[3][VCNumber+19:20] != 0);
+assign s1_is_head[4] = (s1_data[4][3:0] == 4'b0) && (s1_data[4][VCNumber+19:20] != 0);
+
+// Staged Regs with VC & X/Y hop update
+always @(posedge clk) begin
+    if (~rst_n) begin
+        s2_sa_mat  <= 0;
+        s2_data[0] <= 0;
+        s2_data[1] <= 0;
+        s2_data[2] <= 0;
+        s2_data[3] <= 0;
+        s2_data[4] <= 0;
+    end else begin
+        s2_sa_mat  <= sa_mat;         //            8-bit                     VC(4)-bit             6bit              6bit           8bit
+        s2_data[0] <= s1_is_head[0] ? {s1_data[0][DataWidth-1:VCNumber+20], va_next_vc[0], nrc_y_nxt_hop[0], nrc_x_nxt_hop[0], s1_data[0][7:0]} : s1_data[0];
+        s2_data[1] <= s1_is_head[1] ? {s1_data[1][DataWidth-1:VCNumber+20], va_next_vc[1], nrc_y_nxt_hop[1], nrc_x_nxt_hop[1], s1_data[1][7:0]} : s1_data[1];
+        s2_data[2] <= s1_is_head[2] ? {s1_data[2][DataWidth-1:VCNumber+20], va_next_vc[2], nrc_y_nxt_hop[2], nrc_x_nxt_hop[2], s1_data[2][7:0]} : s1_data[2];
+        s2_data[3] <= s1_is_head[3] ? {s1_data[3][DataWidth-1:VCNumber+20], va_next_vc[3], nrc_y_nxt_hop[3], nrc_x_nxt_hop[3], s1_data[3][7:0]} : s1_data[3];
+        s2_data[4] <= s1_is_head[4] ? {s1_data[4][DataWidth-1:VCNumber+20], va_next_vc[4], nrc_y_nxt_hop[4], nrc_x_nxt_hop[4], s1_data[4][7:0]} : s1_data[4];
+    end
+end
+
+// ------------------------------- Stage 3 -------------------------------
 
 // ST: Switch Traveral (P x P)
  SmartSwTrav 
@@ -172,12 +224,12 @@ VcAllocNby #(
  ) ST_U (
      .clk          ( clk ), 
      .rst_n        ( rst_n ),
-     .i_alloc_mat  ( sa_mat ),
-     .i_data_e     ( s1_data[0] ), 
-     .i_data_w     ( s1_data[1] ), 
-     .i_data_n     ( s1_data[2] ), 
-     .i_data_s     ( s1_data[3] ), 
-     .i_data_l     ( s1_data[4] ),
+     .i_alloc_mat  ( s2_sa_mat ),
+     .i_data_e     ( s2_data[0] ), 
+     .i_data_w     ( s2_data[1] ), 
+     .i_data_n     ( s2_data[2] ), 
+     .i_data_s     ( s2_data[3] ), 
+     .i_data_l     ( s2_data[4] ),
      .o_data_e     ( o_data_e ),
      .o_data_w     ( o_data_w ),
      .o_data_n     ( o_data_n ),

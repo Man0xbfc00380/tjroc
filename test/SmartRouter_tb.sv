@@ -5,7 +5,7 @@
 // 
 // Create Date: 2024/12/24 09:51:23
 // Design Name: 
-// Module Name: Router_tb
+// Module Name: Smart_Router_tb
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -23,14 +23,13 @@
 module Smart_Router_tb();
 
 reg  clk, rst_n;
-reg  [31:0] i_flit [0:4]; // E-W-N-S-L
-wire [31:0] o_flit [0:4]; // E-W-N-S-L
+reg  [31:0] i_flit [0:3]; // E-W-N-S-L
+wire [31:0] o_flit [0:3]; // E-W-N-S-L
 
 SmartRouter #(
     .DataWidth('d32),
     .FifoDepth('d4),
     .VCNumber('d4),
-    .HpcMax('d4),
     .CoreID(6'd1)
 ) UUT (
     .clk(clk),
@@ -42,20 +41,15 @@ SmartRouter #(
     .i_credit_e(8'd0), .i_credit_w(8'd0), 
     .i_credit_n(8'd0), .i_credit_s(8'd0), 
     .i_credit_l(8'd0), 
-    .i_hop_e(4'b0), .i_hop_w(4'b0), 
-    .i_hop_n(4'b0), .i_hop_s(4'b0), 
 
     .o_data_e(o_flit[0]), .o_data_w(o_flit[1]), 
     .o_data_n(o_flit[2]), .o_data_s(o_flit[3]), 
     .o_data_l(o_flit[4]),
     .o_credit_e(), .o_credit_w(), 
-    .o_credit_n(), .o_credit_s(),
-    .o_hop_e(), .o_hop_w(), 
-    .o_hop_n(), .o_hop_s()
+    .o_credit_n(), .o_credit_s()
 );
 
-initial
-begin            
+initial begin            
     $dumpfile("wave.vcd");
     $dumpvars(0, Smart_Router_tb);
 end

@@ -32,27 +32,22 @@ module NxtRtrComp
 
 );
 
-reg  [5:0] reg_x_nxt_hop, reg_y_nxt_hop;
+reg [5:0] x_nxt_hop, y_nxt_hop;
 
-always @(posedge clk) begin
-    if (~rst_n) begin
-        reg_x_nxt_hop <= 0;
-        reg_y_nxt_hop <= 0;
+always @(*) begin
+    if ( | i_x_hop[4:0] ) begin
+        x_nxt_hop = i_x_hop - 1;
+        y_nxt_hop = i_y_hop;
+    end else if ( | i_y_hop[4:0] ) begin
+        x_nxt_hop = i_x_hop;
+        y_nxt_hop = i_y_hop - 1;
     end else begin
-        if ( | i_x_hop[4:0] ) begin
-            reg_x_nxt_hop <= i_x_hop - 1;
-            reg_y_nxt_hop <= i_y_hop;
-        end else if ( | i_y_hop[4:0] ) begin
-            reg_x_nxt_hop <= i_x_hop;
-            reg_y_nxt_hop <= i_y_hop - 1;
-        end else begin
-            reg_x_nxt_hop <= i_x_hop;
-            reg_y_nxt_hop <= i_y_hop;
-        end
+        x_nxt_hop = i_x_hop;
+        y_nxt_hop = i_y_hop;
     end
 end
 
-assign o_x_nxt_hop = reg_x_nxt_hop;
-assign o_y_nxt_hop = reg_y_nxt_hop;
+assign o_x_nxt_hop = x_nxt_hop;
+assign o_y_nxt_hop = y_nxt_hop;
 
 endmodule

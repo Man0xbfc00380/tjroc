@@ -37,8 +37,7 @@ AccALU #(
     .o_data(o_data)
 );
 
-initial
-begin            
+initial begin
     $dumpfile("wave.vcd");
     $dumpvars(0, AccALU_tb);
 end

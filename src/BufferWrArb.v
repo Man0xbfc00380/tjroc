@@ -27,11 +27,12 @@ module BufferWrArb
 )(
     input                                        clk, rst_n,
     input  [DataWidth-1:0]                       i_data,
-    input  [VCNumber-1:0]                        i_pop_reqs,
+    input  [VCNumber -1:0]                       i_pop_reqs,
     output                                       o_valid,
     output [($clog2(DataWidth) * VCNumber)-1 :0] o_credits,
     output [DataWidth-1:0]                       o_head,
-    output [DataWidth-1:0]                       o_data
+    output [DataWidth-1:0]                       o_data,
+    output [VCNumber -1:0]                       o_winner
 );
 
 reg                               state;
@@ -141,5 +142,6 @@ generate
 endgenerate
 
 assign o_valid = | vc_winner;
+assign o_winner =  vc_winner;
 
 endmodule
