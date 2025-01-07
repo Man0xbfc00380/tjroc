@@ -65,23 +65,33 @@ generate
 
         SmartRouter #(
             .DataWidth('d32),
+            .TokenWidth('d1),
+            .LkAheadWidth('d14),
             .FifoDepth('d4),
             .VCNumber('d4),
             .CoreID(i)
         ) RtrU (
             .clk(clk), .rst_n(rst_n),
-            
-            .i_data_e(bwd_data[i+1]), .i_data_w(fwd_data[i]), 
-            .i_data_n(0), .i_data_s(0), 
+            // I-Token
+            .i_token_e(), .i_token_w(),
+            .i_token_n(), .i_token_s(),
+            .i_token_l(),
+            // I-LookAhead
+            .i_lookahead_e(), .i_lookahead_w(),
+            .i_lookahead_n(), .i_lookahead_s(),
+            .i_lookahead_l(),
+            // I-Data
+            .i_data_e(bwd_data[i+1]), .i_data_w(fwd_data[i]),
+            .i_data_n(0), .i_data_s(0),
             .i_data_l(i_loc_data[i]),
-
+            // I-Credit
             .i_credit_e(bwd_credit[i+1]),  .i_credit_w(fwd_credit[i]), 
             .i_credit_n(0), .i_credit_s(0), .i_credit_l(0), 
-
+            // O-Data
             .o_data_e(fwd_data[i+1]), .o_data_w(bwd_data[i]), 
             .o_data_n(), .o_data_s(), 
             .o_data_l(o_loc_data[i]),
-
+            // O-Credit
             .o_credit_e(fwd_credit[i+1]), .o_credit_w(bwd_credit[i]), 
             .o_credit_n(), .o_credit_s()
         );

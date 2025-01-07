@@ -22,17 +22,27 @@
 module SmartRouter
 #(
     parameter DataWidth = 'd32,
+    parameter TokenWidth = 'd1,
+    parameter LkAheadWidth = 'd14,
     parameter FifoDepth = 'd4,
     parameter VCNumber  = 'd4,
     parameter CoreID    = 6'd1
 )(
-    input                                       clk, rst_n,
-
-    input   [DataWidth-1:0]                     i_data_e, i_data_w, i_data_n, i_data_s, i_data_l,
-    input   [VCNumber*$clog2(FifoDepth)-1:0]    i_credit_e, i_credit_w, i_credit_n, i_credit_s, i_credit_l,
-
-    output  [DataWidth-1:0]                     o_data_e, o_data_w, o_data_n, o_data_s, o_data_l,
-    output  [VCNumber*$clog2(FifoDepth)-1:0]    o_credit_e, o_credit_w, o_credit_n, o_credit_s, o_credit_l
+    input                                        clk, rst_n,
+    // I: Token for Routing
+    input   [TokenWidth                 -1:0]    i_token_e, i_token_w, i_token_n,
+    input   [TokenWidth                 -1:0]    i_token_s, i_token_l, 
+    // I: LookAhead for Flow-Control / Bypass
+    input   [LkAheadWidth               -1:0]    i_lookahead_e, i_lookahead_w, i_lookahead_n, 
+    input   [LkAheadWidth               -1:0]    i_lookahead_s, i_lookahead_l, 
+    // I: Data
+    input   [DataWidth                  -1:0]    i_data_e, i_data_w, i_data_n, i_data_s, i_data_l,
+    // I: Credit
+    input   [VCNumber*$clog2(FifoDepth) -1:0]    i_credit_e, i_credit_w, i_credit_n, i_credit_s, i_credit_l,
+    // O: Data
+    output  [DataWidth                  -1:0]    o_data_e, o_data_w, o_data_n, o_data_s, o_data_l,
+    // O: Credit
+    output  [VCNumber*$clog2(FifoDepth) -1:0]    o_credit_e, o_credit_w, o_credit_n, o_credit_s, o_credit_l
 );
 
 wire [DataWidth                    -1:0]      i_data_array     [0:4];
