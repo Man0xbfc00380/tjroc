@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
+// Company: CBICR, Tsinghua Univ.
+// Engineer: Hongyi Li
 // 
 // Create Date: 2025/01/07 09:40:05
 // Design Name: 
@@ -25,7 +25,8 @@ module LkAheadRtrComp
     // - Hop [5] 0/1 : -/+
     // - Hop [4:0]   : num
     input        clk, rst_n,
-    input        i_token,
+    // TODO: To design new routing based on token
+    input  [4:0] i_token, 
     input  [5:0] i_x_hop,
     input  [5:0] i_y_hop,
     output [5:0] o_x_nxt_hop,

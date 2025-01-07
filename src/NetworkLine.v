@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
+// Company: CBICR, Tsinghua Univ.
+// Engineer: Hongyi Li
 // 
 // Create Date: 2024/12/24 09:51:23
 // Design Name: 
@@ -32,6 +32,9 @@ module NetworkLine
     output  [CoreNum * DataWidth-1:0]           o_data_l
 );
 
+wire [13:0] fwd_lookahead [0:CoreNum]; // W -> E
+wire [13:0] bwd_lookahead [0:CoreNum]; // W <- E
+
 wire [VCNumber*$clog2(FifoDepth)  -1:0] fwd_credit [0:CoreNum]; // W -> E
 wire [VCNumber*$clog2(FifoDepth)  -1:0] bwd_credit [0:CoreNum]; // W <- E
 
@@ -51,8 +54,11 @@ wire [DataWidth -1:0] o_loc_data [0:CoreNum-1];
     bwd_crdt[i] <-- +---+ <-- bwd_crdt[i+1] <-- +-----+
  */
 
+assign fwd_lookahead[0] = 0;
 assign fwd_credit[0] = 0;
 assign fwd_data[0] = 0;
+
+assign bwd_lookahead[CoreNum] = 0;
 assign bwd_credit[CoreNum] = 0;
 assign bwd_data[CoreNum] = 0;
 
@@ -73,13 +79,11 @@ generate
         ) RtrU (
             .clk(clk), .rst_n(rst_n),
             // I-Token
-            .i_token_e(), .i_token_w(),
-            .i_token_n(), .i_token_s(),
-            .i_token_l(),
+            .i_tokens({5'b11111}), // EWNSL
             // I-LookAhead
-            .i_lookahead_e(), .i_lookahead_w(),
-            .i_lookahead_n(), .i_lookahead_s(),
-            .i_lookahead_l(),
+            .i_lookahead_e(bwd_lookahead[i+1]), .i_lookahead_w(fwd_lookahead[i]),
+            .i_lookahead_n(0), .i_lookahead_s(0),
+            .i_lookahead_l(0),
             // I-Data
             .i_data_e(bwd_data[i+1]), .i_data_w(fwd_data[i]),
             .i_data_n(0), .i_data_s(0),
@@ -87,6 +91,10 @@ generate
             // I-Credit
             .i_credit_e(bwd_credit[i+1]),  .i_credit_w(fwd_credit[i]), 
             .i_credit_n(0), .i_credit_s(0), .i_credit_l(0), 
+            // O-LookAhead
+            .o_lookahead_e(fwd_lookahead[i+1]), .o_lookahead_w(bwd_lookahead[i]),
+            .o_lookahead_n(), .o_lookahead_s(),
+            .o_lookahead_l(),
             // O-Data
             .o_data_e(fwd_data[i+1]), .o_data_w(bwd_data[i]), 
             .o_data_n(), .o_data_s(), 

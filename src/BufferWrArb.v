@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
+// Company: CBICR, Tsinghua Univ.
+// Engineer: Hongyi Li
 // 
 // Create Date: 2024/12/30 11:06:54
 // Design Name: 
@@ -28,6 +28,7 @@ module BufferWrArb
     input                                        clk, rst_n,
     input  [DataWidth-1:0]                       i_data,
     input  [VCNumber -1:0]                       i_pop_reqs,
+    input                                        i_bypass,
     output                                       o_valid,
     output [($clog2(DataWidth) * VCNumber)-1 :0] o_credits,
     output [DataWidth-1:0]                       o_head,
@@ -40,6 +41,7 @@ reg                               last_is_tail;
 reg [VCNumber- 1:0]               last_push_reqs;
 reg [DataWidth-1:0]               cur_head [0:VCNumber-1];
 
+wire [DataWidth-1:0]              i_data_without_bypass;
 wire [VCNumber-1:0]               push_reqs;
 wire                              is_head;
 wire                              is_tail;
@@ -61,10 +63,11 @@ wire [VCNumber -1:0]              msk_data [0:DataWidth-1];
  * State 1: Processing until Tail       [1] -> [0]
  */
 
-assign is_tail = (i_data[3:0] == 4'hf);
-assign is_head = (i_data[3:0] == 4'h0) && (|i_data[(19 + VCNumber):20]);
+assign i_data_without_bypass = i_bypass ? 0 : i_data;
+assign is_tail = (i_data_without_bypass[3:0] == 4'hf);
+assign is_head = (i_data_without_bypass[3:0] == 4'h0) && (|i_data_without_bypass[(19 + VCNumber):20]);
 assign switch_state = (~is_head & last_is_tail & state) | (is_head & ~is_tail & ~state);
-assign push_reqs = is_head ? i_data[(19 + VCNumber):20] : (last_is_tail ? 0 : last_push_reqs);
+assign push_reqs = is_head ? i_data_without_bypass[(19 + VCNumber):20] : (last_is_tail ? 0 : last_push_reqs);
 
 
 // Input-Related Reg Update
@@ -76,12 +79,12 @@ always @(posedge clk) begin
     end else if (switch_state) begin
         state <= ~state;
         last_is_tail <= is_tail;
-        if (is_head) last_push_reqs <= i_data[(19 + VCNumber):20]; // ...-[]-[]-H-B-B-T-[]-...
+        if (is_head) last_push_reqs <= i_data_without_bypass[(19 + VCNumber):20]; // ...-[]-[]-H-B-B-T-[]-...
         else last_push_reqs <= 0; // -T-[]-...
     end else begin
         state <= state;
         last_is_tail <= is_tail;
-        if (is_head && state) last_push_reqs <= i_data[(19 + VCNumber):20]; // ...-B-T-H-B-B-...
+        if (is_head && state) last_push_reqs <= i_data_without_bypass[(19 + VCNumber):20]; // ...-B-T-H-B-B-...
         else last_push_reqs <= last_push_reqs; // ...-B-B- ... or ...-[]-[]-...
     end
 end
@@ -109,7 +112,7 @@ generate
             .rst_n(rst_n),
             .i_push_req(push_reqs[i]),
             .i_pop_req(i_pop_reqs[i]),
-            .i_data(i_data),
+            .i_data(i_data_without_bypass),
             .o_empty(is_empty[i]),
             .o_credits(o_credits[(($clog2(DataWidth))*(i+1))-1 : (($clog2(DataWidth))*i)]),
             .o_data(vc_data[i])

@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
+// Company: CBICR, Tsinghua Univ.
+// Engineer: Hongyi Li
 // 
 // Create Date: 2024/12/23 11:58:54
 // Design Name: 
@@ -31,7 +31,8 @@ module SwTrav
     output [DataWidth-1:0]  o_data_e, o_data_w, o_data_n, o_data_s, o_data_l
 );
 
-reg   [DataWidth-1:0]  reg_data_e, reg_data_w, reg_data_n, reg_data_s, reg_data_l;
+reg   [DataWidth-1:0]   reg_data_e,  reg_data_w,  reg_data_n,  reg_data_s,  reg_data_l;
+wire  [DataWidth-1:0]  wire_data_e, wire_data_w, wire_data_n, wire_data_s, wire_data_l;
 
 assign o_data_e = reg_data_e;
 assign o_data_w = reg_data_w;

@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
+// Company: CBICR, Tsinghua Univ.
+// Engineer: Hongyi Li 
 // 
 // Create Date: 2025/01/05 23:20 (Happy Birthday to Hongyi)
 // Design Name: 
