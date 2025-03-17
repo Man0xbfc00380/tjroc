@@ -167,7 +167,7 @@ VcAllocNby #(
 
 // LA-CC
 LkAheadConflict #(
-    .DataWidth('d32),
+    .DataWidth(DataWidth),
     .LkAheadWidth('d14)
 ) LA_CC_U (
     .clk           ( clk           ),

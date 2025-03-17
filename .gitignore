@@ -1,2 +1,7 @@
 wave
 *.vcd
+*.pvl
+*.syn
+*.sdc
+*.mr
+*.log

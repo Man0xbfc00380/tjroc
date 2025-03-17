@@ -45,6 +45,7 @@ wire [DataWidth-1:0]              i_data_without_bypass;
 wire [VCNumber-1:0]               push_reqs;
 wire                              is_head;
 wire                              is_tail;
+wire                              switch_state;
 wire [VCNumber-1:0]               is_empty; // channel-wise
 wire [VCNumber-1:0]               front_is_head;
 
