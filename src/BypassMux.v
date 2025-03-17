@@ -35,7 +35,7 @@ module BypassMux
 
     output [DataWidth                    -1:0]  s1_data,
     output [DataWidth                    -1:0]  s1_head,
-    output [5                            -1:0]  s1_bypass,
+    output                                      s1_bypass,
     output [5                            -1:0]  s1_req
 );
 
@@ -45,7 +45,7 @@ reg  [DataWidth -1:0]  bypass_head;
 assign s1_data = i_bypass_enabled ? i_bypass_data : i_bw_data;
 assign s1_head = i_bypass_enabled ? (i_bypass_is_head ? i_bypass_data : bypass_head) : i_bw_head;
 assign s1_req = req;
-assign s1_bypass = {i_bypass_enabled, i_bypass_enabled, i_bypass_enabled, i_bypass_enabled, i_bypass_enabled};
+assign s1_bypass = i_bypass_enabled;
 
 always @(posedge clk) begin
     if (~rst_n)
