@@ -30,7 +30,7 @@ module BufferWrArb
     input  [VCNumber -1:0]                       i_pop_reqs,
     input                                        i_bypass,
     output                                       o_valid,
-    output [($clog2(DataWidth) * VCNumber)-1 :0] o_credits,
+    output [($clog2(FifoDepth) * VCNumber)-1 :0] o_credits,
     output [DataWidth-1:0]                       o_head,
     output [DataWidth-1:0]                       o_data,
     output [VCNumber -1:0]                       o_winner
@@ -115,7 +115,7 @@ generate
             .i_pop_req(i_pop_reqs[i]),
             .i_data(i_data_without_bypass),
             .o_empty(is_empty[i]),
-            .o_credits(o_credits[(($clog2(DataWidth))*(i+1))-1 : (($clog2(DataWidth))*i)]),
+            .o_credits(o_credits[(($clog2(FifoDepth))*(i+1))-1 : (($clog2(FifoDepth))*i)]),
             .o_data(vc_data[i])
         );
 
